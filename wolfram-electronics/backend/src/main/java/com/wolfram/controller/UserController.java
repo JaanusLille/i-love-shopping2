@@ -16,6 +16,8 @@ import com.wolfram.dto.request.VerifyTwoFactorLoginRequest;
 import com.wolfram.dto.request.VerifyTwoFactorRequest;
 import com.wolfram.service.UserService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/users")
 public class UserController {
 
+    private static final Logger logger = LoggerFactory.getLogger(UserController.class);
     private final UserService userService;
 
     public UserController(UserService userService) {
@@ -47,7 +50,21 @@ public class UserController {
 
     @PostMapping("/refresh")
     public AuthResponse refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
-        return userService.refreshToken(request.refreshToken());
+        // logger.info("refreshToken endpoint on käivitatud");
+        // logger.info("refreshToken request saabus, Tokkkeni Pikkus: {}", request.refreshToken() != null ? request.refreshToken().length() : 0);
+        try {
+            AuthResponse response = userService.refreshToken(request.refreshToken());
+            // logger.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            // logger.info("refreshToken õnnestus. Uued Tokkkenid on teel sinu poole");
+            return response;
+        } catch (Exception e) {
+            // logger.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            // logger.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            // logger.error("ERRRRROR!!!!! refreshTokeni endpoint teeb midagi valesti: {}", e.getMessage(), e);
+            // logger.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            // logger.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            throw e;
+        }
     }
 
     @PostMapping("/revoke")

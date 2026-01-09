@@ -98,11 +98,18 @@ public class JwtService {
 
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            // logger.debug("Successfullly extracted claims from token - userId: {}, email: {}", claims.get("userId"), claims.getSubject());
+            return claims;
+        } catch (Exception e) {
+            // logger.error("Failed to extract claims from tokken: {} - {}", e.getClass().getSimpleName(), e.getMessage());
+            throw e;
+        }
     }
 
     public Boolean isTokenExpired(String token) {
@@ -112,8 +119,29 @@ public class JwtService {
 
     public Boolean validateToken(String token) {
         try {
-            extractAllClaims(token);
-            return !isTokenExpired(token);
+            // logger.debug("Validating tokken (length: {})", token != null ? token.length() : 0);
+            Claims claims = extractAllClaims(token);
+            boolean expired = isTokenExpired(token);
+            // logger.debug("Tokken validation result = expired: {}", expired);
+            if (expired) {
+                // logger.warn("Tokken is expired");
+            }
+            return !expired;
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            // logger.error("Token validation failed. ---------- Signature not good: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            // logger.warn("Token validation failed. ---------- Tokken expired: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            // logger.error("Token validation failed. ---------- Malformed tokken: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.UnsupportedJwtException e) {
+            // logger.error("Token validation failed. ---------- Unsupported tokken: {}", e.getMessage());
+            return false;
+        } catch (IllegalArgumentException e) {
+            // logger.error("Token validation failed. ---------- Stupid argument: {}", e.getMessage());
+            return false;
         } catch (Exception e) {
             logger.error("Token validation failed: {} - {}", e.getClass().getSimpleName(), e.getMessage());
             logger.debug("Token validation exception details:", e);

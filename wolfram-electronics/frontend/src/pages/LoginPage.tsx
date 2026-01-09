@@ -42,8 +42,9 @@ const LoginPage: React.FC = () => {
 
         if (errorParam) {
             setError("OAuth authentication failed. Please try again.");
-            // Clean URL
-            navigate("/login", { replace: true });
+            // Use push instead of replace
+            // This will avoid the previous browser issues
+            navigate("/login", { replace: false });
             return;
         }
 
@@ -56,11 +57,13 @@ const LoginPage: React.FC = () => {
                 
                 console.log("OAuth callback received tokens, logging in user:", user.email);
                 login(user, accessToken, refreshToken);
-                navigate("/", { replace: true });
+                
+
+                navigate("/products", { replace: false });
             } catch (err) {
                 console.error("Failed to process OAuth authentication:", err);
                 setError("Failed to process OAuth authentication.");
-                navigate("/login", { replace: true });
+                navigate("/login", { replace: false });
             }
         }
     }, [searchParams, login, navigate]);
@@ -119,7 +122,7 @@ const LoginPage: React.FC = () => {
             setSuccess("Login successful! Redirecting...");
             
             setTimeout(() => {
-                navigate("/");
+                navigate("/products");
             }, 1000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Login failed";
@@ -173,7 +176,7 @@ const LoginPage: React.FC = () => {
             setSuccess("Login Sucessful! Redirecting...");
             
             setTimeout(() => {
-                navigate("/");
+                navigate("/products");
             }, 1000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Verification Failed";
@@ -197,7 +200,7 @@ const LoginPage: React.FC = () => {
         try {
 
 
-            // ...   Get CAPTCHA token
+            //    Get CAPTCHA token
             // automatically loads script if needed:  
 
             const  recaptchaToken = await getRecaptchaToken("register");
@@ -238,7 +241,7 @@ const LoginPage: React.FC = () => {
             setSuccess("Registration successful! Redirecting...");
             
             setTimeout(() => {
-                navigate("/");
+                navigate("/products");
             }, 1000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Registration failed";

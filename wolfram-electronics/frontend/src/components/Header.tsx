@@ -114,6 +114,7 @@ const Header: React.FC = () => {
                             Products ▾
                         </button>
                         <div className="dropdown-menu">
+                            <NavLink to="/products">All Products</NavLink>
                             {/* <NavLink to="/products/laptops">Laptops</NavLink>
                             <NavLink to="/products/monitors">Monitors</NavLink>
                             <NavLink to="/products/desktops">Desktops</NavLink> */}

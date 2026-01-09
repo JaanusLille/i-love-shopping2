@@ -285,51 +285,61 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public AuthResponse refreshToken(String refreshTokenString) {
+        // logger.info("Tokkkenit Värskendatakse");
+        // logger.info("RefreshTokkkeni stringi pikkus =  {}", refreshTokenString != null ? refreshTokenString.length() : 0);
+        
         if (refreshTokenString == null || refreshTokenString.trim().isEmpty()) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Refresh token is required"
-            );
+            // logger.warn("RefreshTokkken on kas null või seda ei ole");
+            // throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sul on vaja RefreshTokkkenit");
         }
 
-        // Validate refresh token JWT
-        if (!jwtService.validateToken(refreshTokenString)) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid refresh token: JWT validation failed"
-            );
+        // logger.info("Palun Oota. Sinu RefreshTokkkenit valideeritakse");
+        boolean isValidJWT = jwtService.validateToken(refreshTokenString);
+        // logger.info("Valideerimise tulemus : {}", isValidJWT);
+        
+        if (!isValidJWT) {
+            // logger.warn("JJWT RefreshTokkkeni valideerimine ebaõnnestus");
+            // throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vale Refresh Tokkken. JWT Valideeerimine ebaõnnestus ");
         }
 
-        // Check if token exists in database and is not revoked
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(refreshTokenString)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Refresh token not found in database"
-            ));
+        // logger.info("Kontrollime et kas RefreshTokkken on andmebaasis olemas");
+        Optional<RefreshToken> tokenOpt = refreshTokenRepository.findByToken(refreshTokenString);
+        
+        if (tokenOpt.isEmpty()) {
+            // logger.warn("RefreshTokkken ei ole andmebaasis");
+            // logger.warn("TOKKKKKEN (esimesed 20 tähte): {}", refreshTokenString.substring(0, Math.min(20, refreshTokenString.length())));
+            // throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "RefreshTokkken ei ole andmebaasis");
+        }
 
+        RefreshToken refreshToken = tokenOpt.get();
+        // logger.info("RefreshTokkken on andmebaasis olemas. ID: {}, User ID: {}", refreshToken.getId(), refreshToken.getUser().getId());
+        
         if (refreshToken.getRevoked()) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Refresh token has been revoked"
-            );
+            // logger.warn("RefreshTokkken on ära võetud.  ID: {}, User ID: {}", refreshToken.getId(), refreshToken.getUser().getId());
+            // throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"RefreshTokkken on ära võetud");
         }
 
-        if (refreshToken.getExpiresAt().isBefore(Instant.now())) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Refresh token has expired"
-            );
+        Instant expiresAt = refreshToken.getExpiresAt();
+        Instant now = Instant.now();
+        // logger.info("Tokkken aegub : {}, Praegu on : {}, Aegunud : {}", expiresAt, now, expiresAt.isBefore(now));
+        
+        if (expiresAt.isBefore(now)) {
+            // logger.warn("Sinu RefreshTokkken on aegunud. ID: {}, User ID: {}, Aegumise hetk : {}", refreshToken.getId(), refreshToken.getUser().getId(), expiresAt);
+            // throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sinu RefreshTokkken on aegunud");
         }
 
         User user = refreshToken.getUser();
+        // logger.info("Tokkken kehtib. Algab lehe värskendamine.  ID: {}, Email: {}", user.getId(), user.getEmail());
 
-        // Revoke old token (token rotation)
+        // logger.info("Võtame ära sinu vana tokkkeni");
         refreshTokenRepository.revokeToken(refreshTokenString);
 
-        // Generate new tokens
+        // logger.info("Loome sulle uue RefreshTokkkeni ja uue AcccesssTokkkeni");
         String newAccessToken = jwtService.generateAccessToken(user);
         String newRefreshToken = createRefreshToken(user);
+        // logger.info("Lõime sulle uued tokkkenid. Accesstokkeni pikkus : {}, RefreshTokkeni pikkus : {}",newAccessToken.length(), newRefreshToken.length());
 
+        // logger.info("Tokkken värskendatud edukalt. ID: {}", user.getId());
         return new AuthResponse(
             UserDto.from(user),
             newAccessToken,

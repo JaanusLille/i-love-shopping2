@@ -53,41 +53,73 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // @NonNull FilterChain filterChain_AAAAA
 
         String path = request.getServletPath();
+        String method = request.getMethod();
+
+        // logger.debug("Processing request.  Method: {}, Path: {}", method, path);
 
         if (isPublicEndpoint(path)) {
+            // logger.debug("Public endpoint, skipping authentication");
             filterChain.doFilter(request, response);
             return;
         }
 
         final String authHeader = request.getHeader("Authorization");
+        // logger.debug("Authorization header present: {}", authHeader != null);
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            // logger.warn("No valid Authorization header found for protected endpoint: {} {}", method, path);
             filterChain.doFilter(request, response);
             return;
         }
 
         try {
             final String jwt = authHeader.substring(7);
+            // logger.info("Extracted JWT token (length: {}) for path: {}", jwt.length(), path);
 
-            if (jwtService.validateToken(jwt)) {
-                String email = jwtService.extractEmail(jwt);
-                Long userId = jwtService.extractUserId(jwt);
+            boolean isValid = jwtService.validateToken(jwt);
+            // logger.info("Tokkken validation result: {} for path: {}", isValid, path);
 
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userId,
-                        null,
-                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
-                    );
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
+            if (isValid) {
+                try {
+                    String email = jwtService.extractEmail(jwt);
+                    Long userId = jwtService.extractUserId(jwt);
+                    // logger.info("Tokkken validated successfully - Email: {}, UserId: {} for path: {}", email, userId, path);
+                    // logger.info("Please do not disturb this developer as he has a migrane");
+
+                    if (email != null) {
+                        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userId,
+                            null,
+                            Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+                        );
+                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                        // logger.info("Authentification tokkken set in security context for userId: {}", userId);
+                        
+                        // Verify authentification was set
+                        var currentAuth = SecurityContextHolder.getContext().getAuthentication();
+                        // logger.info("Current authentification in context: {}", currentAuth != null ? "PRESENT" : "NULL");
+                        if (currentAuth != null) {
+                            // logger.info("Authenticated principal: {}", currentAuth.getPrincipal());
+                        }
+                    } else {
+                        // logger.warn("Email is null, cannot set authentification");
+                    }
+                } catch (Exception e) {
+                    // logger.error("Error extracting user info from token for path: {}", path, e);
                 }
+            } else {
+                // logger.warn("Token validation returned false for path: {} {}", method, path);
             }
         } catch (Exception e) {
-            // Token is invalid, continue without authentication
-            logger.debug("JWT validation failed", e);
+            // Token is invalid, continue without authentification
+            // logger.error("Exception during JWT processing for path: {} {} - {}", method, path, e.getMessage(), e);
         }
 
+        // Check authentification before proceeding
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        // logger.info("Final check - Authentification before filter chain: {} for path: {}", auth != null ? "PRESENT (userId: " + auth.getPrincipal() + ")" : "NULL", path);
+        
         filterChain.doFilter(request, response);
     }
 
