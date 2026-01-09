@@ -42,8 +42,8 @@ const LoginPage: React.FC = () => {
 
         if (errorParam) {
             setError("OAuth authentication failed. Please try again.");
-            // Use push instead of replace
-            // This will avoid the previous browser issues
+            // Clear the error parameter from URL
+            window.history.replaceState({}, '', '/login');
             navigate("/login", { replace: false });
             return;
         }
@@ -58,15 +58,21 @@ const LoginPage: React.FC = () => {
                 console.log("OAuth callback received tokens, logging in user:", user.email);
                 login(user, accessToken, refreshToken);
                 
-
+                // Clear the OAuth parameters from URL before navigating
+                // Because Otherwise log-in will cause an infininite loop
+                window.history.replaceState({}, '', '/products');
                 navigate("/products", { replace: false });
             } catch (err) {
                 console.error("Failed to process OAuth authentication:", err);
                 setError("Failed to process OAuth authentication.");
+                // Clear OAuth parameters from URL to prevent re-processing
+                window.history.replaceState({}, '', '/login');
                 navigate("/login", { replace: false });
             }
         }
-    }, [searchParams, login, navigate]);
+        // Removed login and navigate to break infinite loop cycle
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams]);
 
     const [loginData, setLoginData] = useState<LoginData>({
         email: "",

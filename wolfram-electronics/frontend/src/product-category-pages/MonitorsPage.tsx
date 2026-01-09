@@ -100,7 +100,7 @@ const MonitorsPage: React.FC = () => {
                 }
 
                 const data = await response.json();
-                console.log("Monitors API response:", data);
+                // console.log("Monitors API response:", data);
 
                 let serverProducts: ServerProduct[] = [];
                 let totalPagesValue = 0;

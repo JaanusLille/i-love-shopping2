@@ -78,7 +78,7 @@ const DesktopsPage: React.FC = () => {
         }
 
         const data = await response.json();
-        console.log("Desktops API response:", data);
+        // console.log("Desktops API response:", data);
 
         let serverProducts: ServerProduct[] = [];
         let totalPagesValue = 0;

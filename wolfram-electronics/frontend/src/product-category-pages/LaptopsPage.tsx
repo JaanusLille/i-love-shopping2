@@ -73,7 +73,7 @@ const LaptopsPage: React.FC = () => {
                 }
 
                 const data = await response.json();
-                console.log("Laptops API response:", data);
+                // console.log("Laptops API response:", data);
 
                 let serverProducts: ServerProduct[] = [];
                 let totalPagesValue = 0;
