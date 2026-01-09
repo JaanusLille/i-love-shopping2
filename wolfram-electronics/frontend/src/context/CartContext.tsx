@@ -353,9 +353,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     }));
                     setItems(mappedItems);
                 } else {
-                    const errorText = await response.text();
+                    // const errorText1 = await response.text();
                     // console.error("Failed to add item to cart - Status:", response.status);
-                    // console.error("Error response body:", errorText);
+                    // console.error("Error response body:", errorText1);
                     alert(`Failed to add item to cart (Status: ${response.status}). Please try again.`);
                 }
             } catch (error) {
@@ -444,9 +444,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 } else {
                     // Restore previous state on failure
                     setItems(previousItems);
-                    const errorText = await deleteResponse.text().catch(() => "Unable to read error response");
+                    // const errorText2 = await deleteResponse.text().catch(() => "Unable to read error response");
                     // console.error("removeItem ------------------   Failed to remove item from cart - Status:", deleteResponse.status);
-                    // console.error("removeItem ------------------   Error response body:", errorText);
+                    // console.error("removeItem ------------------   Error response body:", errorText2);
                     // console.error("removeItem ------------------   Reloading cart to sync with backend...");
                     
                     // Reload cart to get actual state from backend
@@ -516,8 +516,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     }));
                     setItems(mappedItems);
                 } else {
-                    const errorText = await updateResponse.text();
-                    // console.error("Failed to update cart item quantity:", errorText);
+                    // const errorText3 = await updateResponse.text();
+                    // console.error("Failed to update cart item quantity:", errorText3);
+
+                    // Hiljem kustuta ära kõik errorText-id
+                    // Kui ostukorv valmis saab, ei ole neid enam vaja
+                    // Vist
+                    
                     alert("Failed to update quantity. Please try again.");
                 }
             } catch (error) {
