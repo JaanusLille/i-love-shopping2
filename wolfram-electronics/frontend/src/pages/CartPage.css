@@ -116,6 +116,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: color 0.2s ease;
+    color: #ffffff;
 }
 
 .cart-item-name:hover {
@@ -124,7 +125,8 @@
 
 .cart-item-price {
     font-size: 0.9rem;
-    color: #aaaaaa;
+    /* color: #aaaaaa; */
+    color: #ffffff;
 }
 
 .cart-item-quantity {
@@ -165,6 +167,7 @@
     min-width: 2rem;
     text-align: center;
     font-weight: 600;
+    color: #ffffff;
 }
 
 .cart-item-total {
@@ -172,6 +175,7 @@
     font-weight: 700;
     min-width: 100px;
     text-align: right;
+    color: #ffffff;
 }
 
 .remove-item-button {
@@ -202,12 +206,14 @@
     height: fit-content;
     position: sticky;
     top: 2rem;
+    color: #ffffff;
 }
 
 .cart-summary h2 {
     margin: 0 0 1.5rem 0;
     font-size: 1.5rem;
     font-weight: 600;
+    color: #ffffff;
 }
 
 .summary-row {

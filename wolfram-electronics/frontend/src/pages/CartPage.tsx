@@ -131,8 +131,10 @@ const CartPage: React.FC = () => {
                 <div className="cart-summary">
                     <h2>Order Summary</h2>
                     <div className="summary-row">
-                        <span>Items ({totalItems}):</span>
-                        <span>{formatPrice(totalPrice, currency)}</span>
+                        {/* <span>Items ({totalItems}):</span>
+                        <span>{formatPrice(totalPrice, currency)}</span> */}
+                        <span>Items:</span>
+                        <span>{totalItems}</span>
                     </div>
                     <div className="summary-row total">
                         <span>Total:</span>
