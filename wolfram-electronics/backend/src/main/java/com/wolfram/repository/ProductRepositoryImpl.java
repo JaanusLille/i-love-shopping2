@@ -18,7 +18,8 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
     public List<Object[]> getBrandFacetsCustom(
             List<String> categorySlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
 
         StringBuilder sql = new StringBuilder("""
                     select b.name, b.slug, count(p.id) as count
@@ -53,6 +54,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             params.add(maxPriceCents);
         }
 
+        if (searchTerm != null && !searchTerm.isBlank()) {
+            sql.append(" and (lower(p.name) like lower(concat('%', ?, '%'))");
+            sql.append(" or (p.description is not null and lower(p.description) like lower(concat('%', ?, '%')))");
+            sql.append(" or lower(b.name) like lower(concat('%', ?, '%')))");
+            params.add(searchTerm);
+            params.add(searchTerm);
+            params.add(searchTerm);
+        }
+
         sql.append(" group by b.id, b.name, b.slug order by b.name");
 
         Query query = entityManager.createNativeQuery(sql.toString());
@@ -69,20 +79,21 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
     public List<Object[]> getCategoryFacetsCustom(
             List<String> brandSlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
 
         StringBuilder sql = new StringBuilder("""
                     select c.name, c.slug, count(p.id) as count
                     from product p
                     join category c on p.category_id = c.id
+                    left join brand b on p.brand_id = b.id
                     where 1=1
                 """);
 
         List<Object> params = new ArrayList<>();
 
-        // Add brand filter only if list is not empty
         if (brandSlugs != null && !brandSlugs.isEmpty()) {
-            sql.append(" and p.brand_id in (select b.id from brand b where b.slug in (");
+            sql.append(" and p.brand_id in (select b2.id from brand b2 where b2.slug in (");
             for (int i = 0; i < brandSlugs.size(); i++) {
                 if (i > 0) sql.append(", ");
                 sql.append("?");
@@ -99,6 +110,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         if (maxPriceCents != null) {
             sql.append(" and p.price_cents <= ?");
             params.add(maxPriceCents);
+        }
+
+        if (searchTerm != null && !searchTerm.isBlank()) {
+            sql.append(" and (lower(p.name) like lower(concat('%', ?, '%'))");
+            sql.append(" or (p.description is not null and lower(p.description) like lower(concat('%', ?, '%')))");
+            sql.append(" or (b.id is not null and lower(b.name) like lower(concat('%', ?, '%'))))");
+            params.add(searchTerm);
+            params.add(searchTerm);
+            params.add(searchTerm);
         }
 
         sql.append(" group by c.id, c.name, c.slug order by c.name");
@@ -118,11 +138,13 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             List<String> brandSlugs,
             List<String> categorySlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
 
         StringBuilder sql = new StringBuilder("""
                     select min(p.price_cents), max(p.price_cents)
                     from product p
+                    left join brand b on p.brand_id = b.id
                     where 1=1
                 """);
 
@@ -132,7 +154,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
         // 
         if (brandSlugs != null && !brandSlugs.isEmpty()) {
-            sql.append(" and p.brand_id in (select b.id from brand b where b.slug in (");
+            sql.append(" and p.brand_id in (select b2.id from brand b2 where b2.slug in (");
             for (int i = 0; i < brandSlugs.size(); i++) {
                 if (i > 0) sql.append(", ");
                 sql.append("?");
@@ -160,6 +182,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         if (maxPriceCents != null) {
             sql.append(" and p.price_cents <= ?");
             params.add(maxPriceCents);
+        }
+
+        if (searchTerm != null && !searchTerm.isBlank()) {
+            sql.append(" and (lower(p.name) like lower(concat('%', ?, '%'))");
+            sql.append(" or (p.description is not null and lower(p.description) like lower(concat('%', ?, '%')))");
+            sql.append(" or (b.id is not null and lower(b.name) like lower(concat('%', ?, '%'))))");
+            params.add(searchTerm);
+            params.add(searchTerm);
+            params.add(searchTerm);
         }
 
         Query query = entityManager.createNativeQuery(sql.toString());

@@ -52,6 +52,7 @@ public class ProductController {
 
     @GetMapping("/search")
     public FacetedSearchResponse searchWithFacets(
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) List<String> brands,
             @RequestParam(required = false) List<String> categories,
             @RequestParam(required = false) Integer minPriceCents,
@@ -75,7 +76,10 @@ public class ProductController {
             // System.out.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
 
         Pageable pageable = buildPageable(page, size, sortBy);
+        // String searchTerm = (search == null) ? search.trim() : null;
+        String searchTerm = (search != null && !search.isBlank()) ? search.trim() : null;
         FacetFilterRequest filters = new FacetFilterRequest(
+                searchTerm,
                 brands,
                 categories,
                 minPriceCents,

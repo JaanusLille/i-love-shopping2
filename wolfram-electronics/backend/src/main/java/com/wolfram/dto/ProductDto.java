@@ -16,6 +16,7 @@ public record ProductDto(
     Integer priceCents,
     String currency,
     Integer stock,
+    Integer reservedStock,
     String brandName,
     String categoryName,
     List<ProductImageDto> images,
@@ -38,6 +39,7 @@ public record ProductDto(
     return new ProductDto(
         p.getId(), p.getSku(), p.getName(), p.getDescription(),
         p.getPriceCents(), p.getCurrency(), p.getStock(),
+        p.getReservedStock() != null ? p.getReservedStock() : 0,
         p.getBrand() == null ? null : p.getBrand().getName(),
         p.getCategory() == null ? null : p.getCategory().getName(),
         p.getImages() == null ? List.of() : p.getImages().stream().map(ProductImageDto::from).toList(),
@@ -55,6 +57,7 @@ public record ProductDto(
     return new ProductDto(
         p.getId(), p.getSku(), p.getName(), p.getDescription(),
         p.getPriceCents(), p.getCurrency(), p.getStock(),
+        p.getReservedStock() != null ? p.getReservedStock() : 0,
         p.getBrand() == null ? null : p.getBrand().getName(),
         p.getCategory() == null ? null : p.getCategory().getName(),
         p.getImages() == null ? List.of() : p.getImages().stream().map(ProductImageDto::from).toList(),

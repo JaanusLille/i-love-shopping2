@@ -33,6 +33,9 @@ public class User {
     private String lastName;
 
     @Column(length = 50)
+    private String phoneNumber;
+
+    @Column(length = 50)
     private String provider; 
     // google, null for email/password
 

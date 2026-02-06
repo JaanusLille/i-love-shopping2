@@ -161,7 +161,8 @@ public class ProductServiceImpl implements ProductService {
                 ? filters.categories() : new ArrayList<>();
         Integer minPriceCents = filters.minPriceCents();
         Integer maxPriceCents = filters.maxPriceCents();
-        
+        String searchTerm = filters.search();
+
         // System.out.println("Normalized filters - brandSlugs: " + brandSlugs + " (size: " + brandSlugs.size() + ")");
         // System.out.println("Normalized filters - categorySlugs: " + categorySlugs + " (size: " + categorySlugs.size() + ")");
 
@@ -169,30 +170,33 @@ public class ProductServiceImpl implements ProductService {
         // ja paneme siia EntityGraph
 
         // System.out.println("Calling productRepository.findWithFilters");
+
         Page<Product> productsPage = productRepository.findWithFilters(
                 brandSlugs.isEmpty() ? null : brandSlugs,
                 categorySlugs.isEmpty() ? null : categorySlugs,
                 minPriceCents,
                 maxPriceCents,
+                searchTerm,
                 pageable
         );
         System.out.println("Found " + productsPage.getTotalElements() + " products");
         
         Page<ProductDto> productsDtoPage = productsPage.map(ProductDto::fromSummary);
 
-        // GET facets: 
+        // GET facets (with same search filter so counts match visible products)
         // põhjus ilmselt selles et dto oli imelik 
         // System.out.println("Getting brand facets with categorySlugs: " + categorySlugs);
-        List<FacetValue> brandFacets = getBrandFacets(categorySlugs, minPriceCents, maxPriceCents);
+
+        List<FacetValue> brandFacets = getBrandFacets(categorySlugs, minPriceCents, maxPriceCents, searchTerm);
         // System.out.println("Got " + brandFacets.size() + " brand facets");
-        
         // System.out.println("Getting category facets with brandSlugs: " + brandSlugs);
-        List<FacetValue> categoryFacets = getCategoryFacets(brandSlugs, minPriceCents, maxPriceCents);
         // System.out.println("Got " + categoryFacets.size() + " category facets");
         
         // System.out.println("Getting price range...");
-        Integer[] priceRange = getPriceRange(brandSlugs, categorySlugs, minPriceCents, maxPriceCents);
+        List<FacetValue> categoryFacets = getCategoryFacets(brandSlugs, minPriceCents, maxPriceCents, searchTerm);
+        Integer[] priceRange = getPriceRange(brandSlugs, categorySlugs, minPriceCents, maxPriceCents, searchTerm);
         // System.out.println("Price range: min=" + priceRange[0] + ", max=" + priceRange[1]);
+
 
         FacetsResponse facets = new FacetsResponse(
                 brandFacets,
@@ -231,9 +235,9 @@ public class ProductServiceImpl implements ProductService {
     private List<FacetValue> getBrandFacets(
             List<String> categorySlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
 
-                // Postres tahab siia Listi
         List<String> categoryFilter = (categorySlugs != null && !categorySlugs.isEmpty()) 
                 ? categorySlugs : new ArrayList<>();
         // System.out.println("getBrandFacets - categoryFilter: " + categoryFilter + " (size: " + categoryFilter.size() + ", isNull: " + (categorySlugs == null) + ")");
@@ -243,7 +247,8 @@ public class ProductServiceImpl implements ProductService {
             List<Object[]> results = productRepository.getBrandFacetsCustom(
                     categoryFilter,
                     minPriceCents,
-                    maxPriceCents
+                    maxPriceCents,
+                    searchTerm
             );
             // System.out.println("getBrandFacets - query succeeded, got " + results.size() + " results");
 
@@ -267,17 +272,20 @@ public class ProductServiceImpl implements ProductService {
     private List<FacetValue> getCategoryFacets(
             List<String> brandSlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
         // list ssiia: 
         List<String> brandFilter = (brandSlugs != null && !brandSlugs.isEmpty()) 
                 ? brandSlugs : new ArrayList<>();
         // System.out.println("getCategoryFacets - brandFilter: " + brandFilter + " (size: " + brandFilter.size() + ", isNull: " + (brandSlugs == null) + ")");
+
         
         try {
             List<Object[]> results = productRepository.getCategoryFacetsCustom(
                     brandFilter,
                     minPriceCents,
-                    maxPriceCents
+                    maxPriceCents,
+                    searchTerm
             );
             // System.out.println("getCategoryFacets - query succeeded, got " + results.size() + " results");
 
@@ -299,20 +307,23 @@ public class ProductServiceImpl implements ProductService {
             List<String> brandSlugs,
             List<String> categorySlugs,
             Integer minPriceCents,
-            Integer maxPriceCents) {
+            Integer maxPriceCents,
+            String searchTerm) {
         // List siia: 
         List<String> brandFilter = (brandSlugs != null && !brandSlugs.isEmpty()) 
                 ? brandSlugs : new ArrayList<>();
         List<String> categoryFilter = (categorySlugs != null && !categorySlugs.isEmpty()) 
                 ? categorySlugs : new ArrayList<>();
-        System.out.println("getPriceRange - brandFilter: " + brandFilter + ", categoryFilter: " + categoryFilter);
+        // System.out.println("getPriceRange - brandFilter: " + brandFilter + ", categoryFilter: " + categoryFilter);
+
         
         try {
             Object[] result = productRepository.getPriceRangeCustom(
                     brandFilter,
                     categoryFilter,
                     minPriceCents,
-                    maxPriceCents
+                    maxPriceCents,
+                    searchTerm
             );
             // System.out.println("getPriceRange - query succeeded, result: " + java.util.Arrays.toString(result));
 

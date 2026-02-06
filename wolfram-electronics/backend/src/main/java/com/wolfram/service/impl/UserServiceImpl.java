@@ -114,6 +114,8 @@ public class UserServiceImpl implements UserService {
             .passwordHash(passwordEncoder.encode(request.password()))
             .firstName(request.firstName().trim())
             .lastName(request.lastName().trim())
+            .phoneNumber(request.phoneNumber() != null && !request.phoneNumber().trim().isEmpty() 
+                ? request.phoneNumber().trim() : null)
             .build();
 
 

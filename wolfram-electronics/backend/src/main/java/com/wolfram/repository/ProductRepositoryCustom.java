@@ -4,26 +4,24 @@ import java.util.List;
 
 public interface ProductRepositoryCustom {
 
+    List<Object[]> getBrandFacetsCustom(
+            List<String> categorySlugs,
+            Integer minPriceCents,
+            Integer maxPriceCents,
+            String searchTerm);
 
-        List<Object[]> getBrandFacetsCustom(
-                        List<String> categorySlugs,
-                        Integer minPriceCents,
-                        Integer maxPriceCents);
+    List<Object[]> getCategoryFacetsCustom(
+            List<String> brandSlugs,
+            Integer minPriceCents,
+            Integer maxPriceCents,
+            String searchTerm);
 
-
-                        
-
-        List<Object[]> getCategoryFacetsCustom(
-                        List<String> brandSlugs,
-                        Integer minPriceCents,
-                        Integer maxPriceCents);
-
-
-        Object[] getPriceRangeCustom(
-                        List<String> brandSlugs,
-                        List<String> categorySlugs,
-                        Integer minPriceCents,
-                        Integer maxPriceCents);
+    Object[] getPriceRangeCustom(
+            List<String> brandSlugs,
+            List<String> categorySlugs,
+            Integer minPriceCents,
+            Integer maxPriceCents,
+            String searchTerm);
 }
 
 

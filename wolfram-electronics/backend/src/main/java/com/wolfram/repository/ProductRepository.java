@@ -6,9 +6,11 @@ import org.springframework.lang.NonNull;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -44,8 +46,14 @@ public interface ProductRepository
 
     Optional<Product> findBySku(String sku);
 
+    // Pessimistic locking for inventory reservation
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    Optional<Product> findByIdWithLock(@Param("id") Long id);
+
     // method to find products with filters:
     // Implement entitygraph also
+    // searchTerm: optional text search in product name, description, and brand name (case-insensitive)
     @EntityGraph(attributePaths = { "brand", "category", "laptop", "monitor", "desktop", "images" })
     @Query("""
               select p from Product p
@@ -53,12 +61,17 @@ public interface ProductRepository
               and (:categorySlugs is null or p.category.slug in :categorySlugs)
               and (:minPriceCents is null or p.priceCents >= :minPriceCents)
               and (:maxPriceCents is null or p.priceCents <= :maxPriceCents)
+              and (:searchTerm is null or :searchTerm = '' or
+                lower(p.name) like lower(concat(concat('%', :searchTerm), '%'))
+                or (p.description is not null and lower(p.description) like lower(concat(concat('%', :searchTerm), '%')))
+                or (p.brand is not null and lower(p.brand.name) like lower(concat(concat('%', :searchTerm), '%'))))
             """)
     Page<Product> findWithFilters(
             @Param("brandSlugs") List<String> brandSlugs,
             @Param("categorySlugs") List<String> categorySlugs,
             @Param("minPriceCents") Integer minPriceCents,
             @Param("maxPriceCents") Integer maxPriceCents,
+            @Param("searchTerm") String searchTerm,
             Pageable pageable);
 
     // Get brand facets for filter:

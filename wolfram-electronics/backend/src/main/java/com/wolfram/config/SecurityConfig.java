@@ -88,6 +88,18 @@ public class SecurityConfig {
                 
                 // Allow access to static resources, like pictures
                 .requestMatchers(HttpMethod.GET, "/static/**").permitAll()
+                
+                // Stripe webhook endpoint (must be public)
+                .requestMatchers(HttpMethod.POST, "/orders/webhook").permitAll()
+                // Reserve endpoint (allows both authenticated and guest checkout)
+                .requestMatchers(HttpMethod.POST, "/orders/reserve").permitAll()
+                // Checkout endpoint (allows both authenticated and guest checkout)
+                .requestMatchers(HttpMethod.POST, "/orders/checkout").permitAll()
+                // Cancel endpoint (allows both authenticated and guest checkout)
+                .requestMatchers(HttpMethod.POST, "/orders/cancel").permitAll()
+                // Order lookup by token (public, for email link. and the guest order tracking  system)
+                .requestMatchers(HttpMethod.GET, "/orders/by-token").permitAll()
+                .requestMatchers(HttpMethod.POST, "/orders/by-token/cancel").permitAll()
 
                 .anyRequest().authenticated()
             )

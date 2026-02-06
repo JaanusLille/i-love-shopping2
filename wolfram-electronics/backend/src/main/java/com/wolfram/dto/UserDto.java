@@ -10,6 +10,7 @@ public record UserDto(
                 String email,
                 String firstName,
                 String lastName,
+                String phoneNumber,
                 Instant createdAt,
                 Instant updatedAt,
                 Boolean twoFactorEnabled) {
@@ -21,6 +22,7 @@ public record UserDto(
                     user.getEmail(),
                     user.getFirstName(),
                     user.getLastName(),
+                    user.getPhoneNumber(),
                     user.getCreatedAt(),
                     user.getUpdatedAt(),
                     user.getTwoFactorEnabled() != null ? user.getTwoFactorEnabled() : false

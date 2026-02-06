@@ -58,6 +58,11 @@ public class Product {
     @Builder.Default
     private Integer stock = 0;
 
+    // Reserved stock (locked during checkout, released on payment failure/expiry)
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer reservedStock = 0;
+
     // Here we add entity ratings stuff:  
     @Column(nullable = false, columnDefinition = "DECIMAL(3,2) DEFAULT 0.0")
     @Builder.Default
