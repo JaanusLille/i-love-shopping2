@@ -18,6 +18,23 @@ services:
     networks:
       - wolfram-network
 
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: wolfram-rabbitmq
+    ports:
+      - "5672:5672"      
+      - "15672:15672"    
+    environment:
+      RABBITMQ_DEFAULT_USER: wolfram
+      RABBITMQ_DEFAULT_PASS: wolfram
+    networks:
+      - wolfram-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -26,16 +43,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/wolframdb
       SPRING_DATASOURCE_USERNAME: wolfram
       SPRING_DATASOURCE_PASSWORD: wolfram
-      FRONTEND_URL: http://localhost
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: wolfram
+      RABBITMQ_PASSWORD: wolfram
     ports:
       - "8080:8080"
     networks:
@@ -71,6 +90,23 @@ services:
       - "5050:80"
     networks:
       - wolfram-network
+
+  test-server:
+    image: node:22-alpine
+    container_name: wolfram-test-server
+    working_dir: /app/test
+    volumes:
+      - ../test:/app/test
+    environment:
+      API_URL: http://backend:8080/api
+    command: sh -c "npm install && npm start"
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    networks:
+      - wolfram-network
+    restart: unless-stopped
 
 networks:
   wolfram-network:
