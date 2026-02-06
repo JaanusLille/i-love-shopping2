@@ -45,6 +45,7 @@ interface ProductDetail {
     priceCents: number;
     currency: string;
     stock: number;
+    reservedStock?: number;
     brandName?: string | null;
     categoryName?: string | null;
     images: ProductImage[];
@@ -217,15 +218,18 @@ const ProductDetailPage: React.FC = () => {
                         <span className="product-price">
                             {formatPrice(price, product.currency)}
                         </span>
-                        {product.stock > 0 ? (
-                            <span className="stock-status in-stock">
-                                In Stock ({product.stock} available)
-                            </span>
-                        ) : (
-                            <span className="stock-status out-of-stock">
-                                Out of Stock
-                            </span>
-                        )}
+                        {(() => {
+                            const available = product.stock - (product.reservedStock ?? 0);
+                            return available > 0 ? (
+                                <span className="stock-status in-stock">
+                                    In Stock ({available} available)
+                                </span>
+                            ) : (
+                                <span className="stock-status out-of-stock">
+                                    Out of Stock
+                                </span>
+                            );
+                        })()}
                     </div>
 
                     {product.description && (
@@ -404,6 +408,7 @@ const ProductDetailPage: React.FC = () => {
                                 ? product.images[0] 
                                 : null;
                             
+                            const available = product.stock - (product.reservedStock ?? 0);
                             return inCart ? (
                                 <button
                                     type="button"
@@ -418,9 +423,9 @@ const ProductDetailPage: React.FC = () => {
                                 <button
                                     type="button"
                                     className="add-to-cart-button-large"
-                                    disabled={product.stock === 0}
+                                    disabled={available <= 0}
                                     onClick={() => {
-                                        if (product.stock > 0) {
+                                        if (available > 0) {
                                             addItem({
                                                 id: product.id,
                                                 name: product.name,
@@ -428,12 +433,12 @@ const ProductDetailPage: React.FC = () => {
                                                 currency: product.currency,
                                                 imageUrl: firstImage?.url ?? null,
                                                 imageAlt: firstImage?.alt ?? product.name,
-                                                stock: product.stock,
+                                                stock: available,
                                             });
                                         }
                                     }}
                                 >
-                                    {product.stock > 0 ? "Add to Cart" : "Out of Stock"}
+                                    {available > 0 ? "Add to Cart" : "Out of Stock"}
                                 </button>
                             );
                         })()}

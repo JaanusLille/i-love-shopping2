@@ -15,6 +15,28 @@
     border-bottom: 2px solid #dee2e6;
 }
 
+.facet-filter-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.apply-filters-button {
+    background: #007bff;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+
+.apply-filters-button:hover {
+    background: #0056b3;
+}
+
 
 
 

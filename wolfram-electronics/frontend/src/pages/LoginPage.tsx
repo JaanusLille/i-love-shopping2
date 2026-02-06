@@ -197,8 +197,48 @@ const LoginPage: React.FC = () => {
         }
     };
 
+    const validateRegisterForm = (): string | null => {
+        // Validate first name
+        const firstNameTrimmed = registerData.firstName.trim();
+        if (!firstNameTrimmed) {
+            return "First name is required";
+        } else if (firstNameTrimmed.length < 2) {
+            return "First name must be at least 2 characters";
+        } else if (firstNameTrimmed.length > 50) {
+            return "First name must not exceed 50 characters";
+        } else if (!/^[A-Za-z\s'-]+$/.test(firstNameTrimmed)) {
+            return "First name can only contain letters, spaces, hyphens, and apostrophes";
+        } else if (/\s{2,}/.test(firstNameTrimmed)) {
+            return "First name cannot contain multiple consecutive spaces";
+        }
+
+        // Validate last name
+        const lastNameTrimmed = registerData.lastName.trim();
+        if (!lastNameTrimmed) {
+            return "Last name is required";
+        } else if (lastNameTrimmed.length < 2) {
+            return "Last name must be at least 2 characters";
+        } else if (lastNameTrimmed.length > 50) {
+            return "Last name must not exceed 50 characters";
+        } else if (!/^[A-Za-z\s'-]+$/.test(lastNameTrimmed)) {
+            return "Last name can only contain letters, spaces, hyphens, and apostrophes";
+        } else if (/\s{2,}/.test(lastNameTrimmed)) {
+            return "Last name cannot contain multiple consecutive spaces";
+        }
+
+        return null; // No errors
+    };
+
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Validate form before proceeding
+        const validationError = validateRegisterForm();
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
+
         setIsLoading(true);
         setError(null);
         setSuccess(null);

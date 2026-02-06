@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import "./FacetFilter.css";
 // import "./styles/FacetFilter.css";
 
@@ -40,75 +40,77 @@ const formatPrice = (cents: number | null, currency: string = "EUR"): string => 
 
 
 // FacetFilter will render a sidebar filter panel for helping product search results.  Will display price range, brand checkboxes, category checkboxes, etc
+// Uses pending state so filters are only applied when the user clicks "Search", avoiding excessive API calls while typing.
 const FacetFilter: React.FC<FacetFilterProps> = ({
     facets,
     filters,
     onFiltersChange,
 }) => {
+    // Pending filters: local state for what the user is selecting. Only applied to search when "Search" is clicked.
+    const [pendingFilters, setPendingFilters] = useState<FacetFilters>(filters);
 
-    // handleBrandToggle will activate a brand filter, or turn off. If the brand is selected, it removes it from the filters
+    // Sync pending state when parent filters change (e.g. after Clear All or initial load)
+    useEffect(() => {
+        setPendingFilters(filters);
+    }, [filters]);
 
+    // handleBrandToggle will activate a brand filter, or turn off. Updates pending state only.
     const handleBrandToggle = (slug: string) => {
-        const newBrands = filters.brands.includes(slug)
-            ? filters.brands.filter((b) => b !== slug)
-            : [...filters.brands, slug];
-        onFiltersChange({ ...filters, brands: newBrands });
+        const newBrands = pendingFilters.brands.includes(slug)
+            ? pendingFilters.brands.filter((b) => b !== slug)
+            : [...pendingFilters.brands, slug];
+        setPendingFilters({ ...pendingFilters, brands: newBrands });
     };
 
-
-
-    // handleCategoryToggle will administrate a category filter in the faceted search functionality. This will allow allow users to select/deselect multiple categories for filtering products
-
+    // handleCategoryToggle will administrate a category filter in the faceted search functionality.
     const handleCategoryToggle = (slug: string) => {
-        const newCategories = filters.categories.includes(slug)
-            ? filters.categories.filter((c) => c !== slug)
-            : [...filters.categories, slug];
-        onFiltersChange({ ...filters, categories: newCategories });
+        const newCategories = pendingFilters.categories.includes(slug)
+            ? pendingFilters.categories.filter((c) => c !== slug)
+            : [...pendingFilters.categories, slug];
+        setPendingFilters({ ...pendingFilters, categories: newCategories });
     };
 
-
-
-    // handleMinPriceChange will handle the minimum price input field. Converts the euro value to cents and updates filter state. is needed to allow users to set a minimum price
-
+    // handleMinPriceChange will handle the minimum price input field. Updates pending state only.
     const handleMinPriceChange = (value: string) => {
-        const cents = value === "" ? null : Math.round(parseFloat(value) * 100);
-        onFiltersChange({ ...filters, minPriceCents: cents });
+        const parsed = value === "" ? NaN : parseFloat(value);
+        const cents = (value === "" || isNaN(parsed)) ? null : Math.round(parsed * 100);
+        setPendingFilters({ ...pendingFilters, minPriceCents: cents });
     };
 
-
-    // handleMaxPriceChange will handle the maximum price input field
-
-
+    // handleMaxPriceChange will handle the maximum price input field.
     const handleMaxPriceChange = (value: string) => {
-        const cents = value === "" ? null : Math.round(parseFloat(value) * 100);
-        onFiltersChange({ ...filters, maxPriceCents: cents });
+        const parsed = value === "" ? NaN : parseFloat(value);
+        const cents = (value === "" || isNaN(parsed)) ? null : Math.round(parsed * 100);
+        setPendingFilters({ ...pendingFilters, maxPriceCents: cents });
     };
 
+    // applyFilters sends pending filters to parent; triggers the actual search.
+    const applyFilters = () => {
+        onFiltersChange(pendingFilters);
+    };
 
-    // clearFilters will reset all active filters to default empty state
-
-
+    // clearFilters will reset all active filters to default empty state.
     const clearFilters = () => {
-        onFiltersChange({
+        const empty: FacetFilters = {
             brands: [],
             categories: [],
             minPriceCents: null,
             maxPriceCents: null,
-        });
+        };
+        setPendingFilters(empty);
+        onFiltersChange(empty);
     };
 
-    //  Siia on vaja veel ühte meetodit et piirata hinnavahemikku
-
     const hasActiveFilters =
-        filters.brands.length > 0 ||
-        filters.categories.length > 0 ||
-        filters.minPriceCents !== null ||
-        filters.maxPriceCents !== null;
+        pendingFilters.brands.length > 0 ||
+        pendingFilters.categories.length > 0 ||
+        pendingFilters.minPriceCents !== null ||
+        pendingFilters.maxPriceCents !== null;
     // 
     const minPriceEur = facets.minPriceCents ? facets.minPriceCents / 100 : 0;
     const maxPriceEur = facets.maxPriceCents ? facets.maxPriceCents / 100 : 10000;
-    const currentMinEur = filters.minPriceCents ? filters.minPriceCents / 100 : minPriceEur;
-    const currentMaxEur = filters.maxPriceCents ? filters.maxPriceCents / 100 : maxPriceEur;
+    const currentMinEur = pendingFilters.minPriceCents !== null ? pendingFilters.minPriceCents / 100 : "";
+    const currentMaxEur = pendingFilters.maxPriceCents !== null ? pendingFilters.maxPriceCents / 100 : "";
 
 
 
@@ -117,15 +119,26 @@ const FacetFilter: React.FC<FacetFilterProps> = ({
         <aside className="facet-filter">
             <div className="facet-filter-header">
                 <h2>Refine Results</h2>
-                {hasActiveFilters && (
+            </div>
+            <div className="facet-filter-header">
+                <div className="facet-filter-actions">
                     <button
                         type="button"
-                        onClick={clearFilters}
-                        className="clear-filters-button"
+                        onClick={applyFilters}
+                        className="apply-filters-button"
                     >
-                        Clear All
+                        Search
                     </button>
-                )}
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={clearFilters}
+                            className="clear-filters-button"
+                        >
+                            Clear All
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Hinnavahemik */}
@@ -140,7 +153,7 @@ const FacetFilter: React.FC<FacetFilterProps> = ({
                             min={minPriceEur}
                             max={maxPriceEur}
                             step="0.01"
-                            value={currentMinEur === minPriceEur ? "" : currentMinEur}
+                            value={currentMinEur}
                             onChange={(e) => handleMinPriceChange(e.target.value)}
                             placeholder={minPriceEur.toString()}
                         />
@@ -153,7 +166,7 @@ const FacetFilter: React.FC<FacetFilterProps> = ({
                             min={minPriceEur}
                             max={maxPriceEur}
                             step="0.01"
-                            value={currentMaxEur === maxPriceEur ? "" : currentMaxEur}
+                            value={currentMaxEur}
                             onChange={(e) => handleMaxPriceChange(e.target.value)}
                             placeholder={maxPriceEur.toString()}
                         />
@@ -179,7 +192,7 @@ const FacetFilter: React.FC<FacetFilterProps> = ({
                             <label key={brand.slug} className="facet-checkbox-item">
                                 <input
                                     type="checkbox"
-                                    checked={filters.brands.includes(brand.slug)}
+                                    checked={pendingFilters.brands.includes(brand.slug)}
                                     onChange={() => handleBrandToggle(brand.slug)}
                                 />
                                 <span className="facet-label-text">
@@ -200,7 +213,7 @@ const FacetFilter: React.FC<FacetFilterProps> = ({
                             <label key={category.slug} className="facet-checkbox-item">
                                 <input
                                     type="checkbox"
-                                    checked={filters.categories.includes(category.slug)}
+                                    checked={pendingFilters.categories.includes(category.slug)}
                                     onChange={() => handleCategoryToggle(category.slug)}
                                 />
                                 <span className="facet-label-text">

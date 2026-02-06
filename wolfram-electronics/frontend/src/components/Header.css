@@ -92,7 +92,7 @@
 
 .login-button,
 .logout-button,
-/* .login-button, */
+.orders-button,
 .account-button,
 .cart-button {
   display: inline-flex;
@@ -106,12 +106,13 @@
   cursor: pointer;
 }
 
-.account-button{
+.orders-button,
+.account-button {
   border-color: #646cff;
-  /* background-color: rgba(100, 108, 255, 0.1); */
   background-color: rgba(100, 108, 255, 0.1);
   color: #646cff;
 }
+.orders-button:hover,
 .account-button:hover {
   background-color: rgba(100, 108, 255, 0.2);
   border-color: #7b82ff;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import FacetFilter from "../components/FacetFilter";
 import type { Facets, FacetFilters } from "../components/FacetFilter";
@@ -20,6 +20,7 @@ interface ServerProduct {
     priceCents: number;
     currency: string;
     stock: number;
+    reservedStock?: number;
     images?: ServerImage[];
     averageRating?: number | null;
     ratingCount?: number | null;
@@ -33,6 +34,7 @@ export interface Product {
     price: number;
     currency: string;
     stock: number;
+    reservedStock: number;
     imageUrl: string | null;
     imageAlt: string;
     averageRating: number;
@@ -55,7 +57,14 @@ const formatRating = (rating: number, count: number) => {
 
 const ProductsPage: React.FC = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const searchFromUrl = searchParams.get("search")?.trim() ?? "";
     const { addItem, removeItem, getItemQuantity } = useCart();
+
+    // Reset to page 0 when search term changes
+    useEffect(() => {
+        setPage(0);
+    }, [searchFromUrl]);
     const [products, setProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -92,6 +101,9 @@ const ProductsPage: React.FC = () => {
                 params.append("size", "12");
                 params.append("sortBy", sortBy);
 
+                if (searchFromUrl) {
+                    params.append("search", searchFromUrl);
+                }
                 if (filters.brands.length > 0) {
                     filters.brands.forEach(brand => params.append("brands", brand));
                 }
@@ -142,6 +154,7 @@ const ProductsPage: React.FC = () => {
                         price: p.priceCents / 100,
                         currency: p.currency ?? "EUR",
                         stock: p.stock ?? 0,
+                        reservedStock: p.reservedStock ?? 0,
                         imageUrl: firstImage?.url ?? null,
                         imageAlt: firstImage?.alt ?? p.name,
                         averageRating: p.averageRating ?? 0,
@@ -169,7 +182,7 @@ const ProductsPage: React.FC = () => {
         };
 
         fetchProducts();
-    }, [sortBy, page, filters]);
+    }, [sortBy, page, filters, searchFromUrl]);
 
     const handleSortChange = (newSort: SortOption) => {
         setSortBy(newSort);
@@ -275,7 +288,8 @@ const ProductsPage: React.FC = () => {
                                                     className="add-to-cart-button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        if (product.stock > 0) {
+                                                        const available = product.stock - product.reservedStock;
+                                                        if (available > 0) {
                                                             addItem({
                                                                 id: product.id,
                                                                 name: product.name,
@@ -283,13 +297,13 @@ const ProductsPage: React.FC = () => {
                                                                 currency: product.currency,
                                                                 imageUrl: product.imageUrl,
                                                                 imageAlt: product.imageAlt,
-                                                                stock: product.stock,
+                                                                stock: available,
                                                             });
                                                         }
                                                     }}
-                                                    disabled={product.stock === 0}
+                                                    disabled={product.stock - product.reservedStock <= 0}
                                                 >
-                                                    {product.stock > 0 ? "Add to cart" : "Out of Stock"}
+                                                    {product.stock - product.reservedStock > 0 ? "Add to cart" : "Out of Stock"}
                                                 </button>
                                             );
                                         })()}

@@ -1,8 +1,10 @@
 // import React from "react";
 import React, { createContext, useContext, useState, useEffect, useRef, type ReactNode, useCallback } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { apiClient } from "../utils/apiClient";
 import { buildApiUrl } from "../utils/apiConfig";
+import { getTotalPrice as calcTotalPrice, getTotalItems as calcTotalItems } from "../utils/cartCalculations";
 
 export interface CartItem {
     id: number;
@@ -21,7 +23,7 @@ interface CartContextType {
     addItem: (item: Omit<CartItem, "quantity">) => void;
     removeItem: (id: number) => void;
     updateQuantity: (id: number, quantity: number) => void;
-    clearCart: () => void;
+    clearCart: () => Promise<void>;
     getTotalPrice: () => number;
     getTotalItems: () => number;
     getItemQuantity: (id: number) => number;
@@ -34,6 +36,7 @@ const CART_STORAGE_KEY = "wolfram-electronics-cart";
 
 // manages the shopping cart state
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+    const { pathname } = useLocation();
     const { isAuthenticated, user, accessToken } = useAuth();
     const [items, setItems] = useState<CartItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +45,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Start as null, will be set on first run
     const loadCartRef = useRef<(() => Promise<void>) | undefined>(undefined);
     const hasHandledLogoutRef = useRef(false);
+    // When true, next loadCart completion must not overwrite state (e.g. after clear on success page)
+    const skipNextLoadRef = useRef(false);
 
     // Load cart from backend when authentificated, or from localStorage when not
     const loadCart = useCallback(async () => {
@@ -132,7 +137,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                         localStorage.removeItem(CART_STORAGE_KEY);
                     }
                     
-                    setItems(finalItems);
+                    if (skipNextLoadRef.current) {
+                        skipNextLoadRef.current = false;
+                    } else {
+                        setItems(finalItems);
+                    }
 
                     // For authenticated users, dont save to localStorage as backup
                     // This prevents sync issues and ensures backend is the source of truth
@@ -141,7 +150,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     // console.error("Failed to load cart from backend:", response.status);
                     if (response.status === 401) {
                         // console.warn("Got 401 loading cart. Tokken may not be ready yet. Authentification is still ongoing. ");
-                        setItems([]);
+                        if (!skipNextLoadRef.current) setItems([]);
+                        else skipNextLoadRef.current = false;
                     } else {
                         loadCartFromLocalStorage();
                     }
@@ -149,7 +159,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             } catch (error) {
                 // console.error("Error loading cart from backend:", error);
                 // Dont try to load from localStorage on error
-                setItems([]);
+                if (!skipNextLoadRef.current) setItems([]);
+                else skipNextLoadRef.current = false;
             } finally {
                 setIsLoading(false);
                 setIsInitialized(true);
@@ -167,6 +178,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }, [loadCart]);
 
     const loadCartFromLocalStorage = () => {
+        // When skipping, do NOT clear skipNextLoadRef - leave it for backend loadCart to skip too
+        if (skipNextLoadRef.current) return;
         try {
             const stored = localStorage.getItem(CART_STORAGE_KEY);
             if (stored) {
@@ -184,8 +197,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     useEffect(() => {
         const wasAuthenticated = prevAuthStateRef.current;
         // Only consider user authenticated if they have BOTH user AND accessToken
-        // This prevents cart from loading before token refresh completes on page load
         const isNowAuthenticated = isAuthenticated && user !== null && accessToken !== null;
+        // Mirror guest flow on success page: dont load cart from backend; only clear (via CheckoutSuccessPage)
+        const onSuccessPage = pathname === "/checkout/success";
 
         if (wasAuthenticated && !isNowAuthenticated && !hasHandledLogoutRef.current) {
             // console.log("User logged out, clearing cart");
@@ -217,22 +231,18 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 // Token refresh happens asyncronousely on page load, so we MUST wait
                 if (isNowAuthenticated) {
                     const refreshToken = localStorage.getItem("wolfram-electronics-refresh-token");
-                    if (accessToken && refreshToken) {
-                        // Both tokens are ready, load
-                        if (loadCartRef.current) {
-                            // console.log("Loading cart on initial mount (authenticated, tokens ready)");
-                            loadCartRef.current();
-                        }
-                    } else {
+                    if (accessToken && refreshToken && !onSuccessPage && loadCartRef.current) {
+                        // Both tokens are ready, load (skip on success page-we only clear there)
+                        loadCartRef.current();
+                    } else if (!accessToken || !refreshToken) {
                         // Tokens not ready yet  DO NOT LOAD YET!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                         // The effect will runned again when tokens become available after token refresh
                         // Because attempting to load now would cause 401 errors and logout
                         // console.log("Tokens not ready yet (accessToken:", !!accessToken, "refreshToken:", !!refreshToken, "), waiting for token refresh to complete");
                     }
                 } else {
-                    // For non-authentificated users, load from localStorage
-                    if (loadCartRef.current) {
-                        // console.log("Loading cart on initial mount (not authenticated)");
+                    // For non-authentificated users, load from localStorage (skip on success page)
+                    if (!onSuccessPage && loadCartRef.current) {
                         loadCartRef.current();
                     }
                 }
@@ -240,39 +250,21 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             return;
         }
 
-
-
-        // -----------------------------------------------------------------------------------------------
-        // -----------------------------------------------------------------------------------------------
-        // -----------------------------------------------------------------------------------------------
-        // -----------------------------------------------------------------------------------------------
-
-
         if (!wasAuthenticated && isNowAuthenticated) {
-            // console.log("User became authenticated, preparing to load cart from backend");
             prevAuthStateRef.current = true;
-            // Always reload cart from backend when user becomes authenticated (even if already initialized)
-            // This handles the page refresh case where cart was loaded from localStorage before token refresh
             setIsInitialized(false); 
-            
-            // Only load if BOTH access token AND refresh token are available
             const refreshToken = localStorage.getItem("wolfram-electronics-refresh-token");
-            if (accessToken && refreshToken) {
-                // Both tokkens are ready, load
-                if (loadCartRef.current) {
-                    // console.log("Tokens ready, loading cart after authentication");
-                    loadCartRef.current();
-                }
-            } else {
-                // Tokkens not ready yet
-                // console.log("Waiting for tokens after authentication (accessToken:", !!accessToken, "refreshToken:", !!refreshToken, ")");
+            if (accessToken && refreshToken && !onSuccessPage && loadCartRef.current) {
+                loadCartRef.current();
+            } else if (!accessToken || !refreshToken) {
+                // Tokkens not ready yet; effect will re-run when they become available
             }
             return;
         }
 
         if (!isInitialized) {
             prevAuthStateRef.current = isNowAuthenticated;
-            if (loadCartRef.current) {
+            if (!onSuccessPage && loadCartRef.current) {
                 loadCartRef.current();
             }
             return;
@@ -282,14 +274,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             prevAuthStateRef.current = isNowAuthenticated;
         }
         
-        // Handle case where user is authenticated but token wasnt ready before
-        // When accessToken becomes available, load the cart
-        if (isNowAuthenticated && !isInitialized && loadCartRef.current) {
-            // console.log("Access token now available, loading cart");
+        if (isNowAuthenticated && !isInitialized && !onSuccessPage && loadCartRef.current) {
             loadCartRef.current();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isAuthenticated, user, isInitialized, accessToken]); 
+    }, [isAuthenticated, user, isInitialized, accessToken, pathname]); 
     // Added accessToken to dependencies
 
     // Sync to localStorage for non-authentificated users
@@ -546,37 +535,33 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // removes all items from the cart, resetting it to empty state
     const clearCart = async () => {
+        skipNextLoadRef.current = true;
+        // Always clear UI immediately (optimistic) so cart is empty regardless of DELETE result
+        setItems([]);
         if (isAuthenticated && user) {
             // Siia lisada hiljem meetod, et olla sünkroniseeritud backendiga 
             try {
                 const response = await apiClient(buildApiUrl("cart"), {
                     method: "DELETE",
                 });
-                if (response.ok) {
-                    setItems([]);
-                } else {
-                    // console.error("Failed to clear cart");
+                if (!response.ok) {
+                    // Keep skipNextLoadRef true so any in-flight load wont overwrite; log only
+                    // console.error("Failed to clear cart on backend");
                 }
             } catch (error) {
+                // Keep skipNextLoadRef true; backend may still be cleared by webhook
                 // console.error("Error clearing cart:", error);
             }
         } else {
-            // Update local state for non-authenticated users
-            setItems([]);
+            localStorage.removeItem(CART_STORAGE_KEY);
         }
     };
 
     // calculates the total cost of all items in the cart
-    const getTotalPrice = (): number => {
-        // console.log(items);
-        return items.reduce((total, item) => total + item.price * item.quantity, 0);
-    };
+    const getTotalPrice = (): number => calcTotalPrice(items);
 
-    // counts the total number of itemsin the cart. 
-    const getTotalItems = (): number => {
-        // console.log(items);
-        return items.reduce((total, item) => total + item.quantity, 0);
-    };
+    // counts the total number of itemsin the cart.
+    const getTotalItems = (): number => calcTotalItems(items);
 
     // returns the number of specific product in the cart
     const getItemQuantity = (id: number): number => {

@@ -1,14 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { apiClient } from "../utils/apiClient";
+import { buildApiUrl } from "../utils/apiConfig";
+import { isNetworkError, NETWORK_ERROR_MESSAGE } from "../utils/networkError";
+import UnavailableItemsPopup from "../components/UnavailableItemsPopup";
 import "./CartPage.css";
+
+const CHECKOUT_ORDER_ID_KEY = "wolfram-checkout-order-id";
 
 const formatPrice = (price: number, currency: string) =>
     `${price.toFixed(2)} ${currency}`;
 
 const CartPage: React.FC = () => {
     const navigate = useNavigate();
-    // console.log(navigate);
     const {
         items,
         removeItem,
@@ -18,7 +23,126 @@ const CartPage: React.FC = () => {
         getTotalItems,
     } = useCart();
 
-    // console.log(items.length);
+    const [isReserving, setIsReserving] = useState(false);
+    const [showUnavailablePopup, setShowUnavailablePopup] = useState(false);
+    const [unavailableItems, setUnavailableItems] = useState<Array<{
+        productId: number;
+        productName: string;
+        requestedQuantity: number;
+        availableQuantity: number;
+    }>>([]);
+    const [allUnavailable, setAllUnavailable] = useState(false);
+    const [reservedOrderId, setReservedOrderId] = useState<number | null>(null);
+
+    const handleProceedToCheckout = async () => {
+        if (items.length === 0) return;
+        setIsReserving(true);
+        try {
+            const reserveItems = items.map((item) => ({
+                productId: item.id,
+                quantity: item.quantity,
+                priceCents: Math.round(item.price * 100),
+                currency: item.currency,
+            }));
+            const response = await apiClient(buildApiUrl("orders/reserve"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ items: reserveItems }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const msg = (errorData.message ?? errorData.error ?? "") || "Reserve failed";
+                const isAllUnavailable =
+                    response.status === 409 ||
+                    msg.includes("All items") ||
+                    msg.includes("no longer available");
+                if (isAllUnavailable) {
+                    setAllUnavailable(true);
+                    setUnavailableItems(
+                        items.map((item) => ({
+                            productId: item.id,
+                            productName: item.name,
+                            requestedQuantity: item.quantity,
+                            availableQuantity: 0,
+                        }))
+                    );
+                    setShowUnavailablePopup(true);
+                } else {
+                    throw new Error(msg);
+                }
+                setIsReserving(false);
+                return;
+            }
+
+            const data = await response.json();
+
+            if (data.unavailableItems && data.unavailableItems.length > 0) {
+                setAllUnavailable(false);
+                setUnavailableItems(
+                    data.unavailableItems.map((u: { productId: number; productName: string; requestedQuantity: number; availableQuantity: number }) => ({
+                        productId: u.productId,
+                        productName: u.productName,
+                        requestedQuantity: u.requestedQuantity,
+                        availableQuantity: u.availableQuantity,
+                    }))
+                );
+                setReservedOrderId(data.orderId);
+                setShowUnavailablePopup(true);
+                setIsReserving(false);
+                return;
+            }
+
+            const orderId = data.orderId as number;
+            sessionStorage.setItem(CHECKOUT_ORDER_ID_KEY, String(orderId));
+            navigate("/checkout", { state: { orderId } });
+        } catch (error) {
+            const message = isNetworkError(error)
+                ? NETWORK_ERROR_MESSAGE
+                : error instanceof Error
+                  ? error.message
+                  : "Could not reserve items. Please try again.";
+            if (message === "Reserve failed") {
+                setAllUnavailable(true);
+                setUnavailableItems(
+                    items.map((item) => ({
+                        productId: item.id,
+                        productName: item.name,
+                        requestedQuantity: item.quantity,
+                        availableQuantity: 0,
+                    }))
+                );
+                setShowUnavailablePopup(true);
+            } else {
+                alert(message);
+            }
+        } finally {
+            setIsReserving(false);
+        }
+    };
+
+    const handleUnavailablePopupClose = () => {
+        setShowUnavailablePopup(false);
+        setReservedOrderId(null);
+        if (allUnavailable) {
+            clearCart().then(() => {
+                navigate("/cart");
+                window.location.reload();
+            });
+        }
+    };
+
+    const handleUnavailablePopupContinue = () => {
+        if (reservedOrderId == null) return;
+        for (const u of unavailableItems) {
+            removeItem(u.productId);
+        }
+        setShowUnavailablePopup(false);
+        sessionStorage.setItem(CHECKOUT_ORDER_ID_KEY, String(reservedOrderId));
+        setReservedOrderId(null);
+        navigate("/checkout", { state: { orderId: reservedOrderId } });
+    };
+
     if (items.length === 0) {
         // console.log(items.length);
         return (
@@ -53,6 +177,14 @@ const CartPage: React.FC = () => {
 
     return (
         <main className="cart-page">
+            {showUnavailablePopup && (
+                <UnavailableItemsPopup
+                    unavailableItems={unavailableItems}
+                    onClose={handleUnavailablePopupClose}
+                    onContinue={allUnavailable ? undefined : handleUnavailablePopupContinue}
+                    allUnavailable={allUnavailable}
+                />
+            )}
             <div className="cart-header">
                 <h1>Shopping Cart</h1>
                 <button
@@ -143,12 +275,10 @@ const CartPage: React.FC = () => {
                     <button
                         type="button"
                         className="checkout-button"
-                        onClick={() => {
-                            // Should Implement checkout laters
-                            alert("Checkout functionality coming soon!");
-                        }}
+                        onClick={handleProceedToCheckout}
+                        disabled={isReserving}
                     >
-                        Proceed to Checkout
+                        {isReserving ? "Reserving…" : "Proceed to Checkout"}
                     </button>
                     <button
                         type="button"

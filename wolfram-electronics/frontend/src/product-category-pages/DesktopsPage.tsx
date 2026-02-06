@@ -18,6 +18,7 @@ interface ServerProduct {
   priceCents: number;
   currency: string;
   stock: number;
+  reservedStock?: number;
   images?: ServerImage[];
   averageRating?: number | null;
   ratingCount?: number | null;
@@ -31,6 +32,7 @@ export interface Product {
   price: number;
   currency: string;
   stock: number;
+  reservedStock: number;
   imageUrl: string | null;
   imageAlt: string;
   averageRating: number;
@@ -104,6 +106,7 @@ const DesktopsPage: React.FC = () => {
             // eurod. mitte sendid. 
             currency: p.currency ?? "EUR",
             stock: p.stock ?? 0,
+            reservedStock: p.reservedStock ?? 0,
             imageUrl: firstImage?.url ?? null,
             imageAlt: firstImage?.alt ?? p.name,
             averageRating: p.averageRating ?? 0,
@@ -216,7 +219,8 @@ const DesktopsPage: React.FC = () => {
                       className="add-to-cart-button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (product.stock > 0) {
+                        const available = product.stock - product.reservedStock;
+                        if (available > 0) {
                           addItem({
                             id: product.id,
                             name: product.name,
@@ -224,13 +228,13 @@ const DesktopsPage: React.FC = () => {
                             currency: product.currency,
                             imageUrl: product.imageUrl,
                             imageAlt: product.imageAlt,
-                            stock: product.stock,
+                            stock: available,
                           });
                         }
                       }}
-                      disabled={product.stock === 0}
+                      disabled={product.stock - product.reservedStock <= 0}
                     >
-                      {product.stock > 0 ? "Add to cart" : "Out of Stock"}
+                      {product.stock - product.reservedStock > 0 ? "Add to cart" : "Out of Stock"}
                     </button>
                   );
                 })()}

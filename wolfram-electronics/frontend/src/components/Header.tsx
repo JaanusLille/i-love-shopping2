@@ -1,12 +1,19 @@
-import React, { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import "./Header.css";
 
 const Header: React.FC = () => {
+    const [searchParams] = useSearchParams();
     const [searchTerm, setSearchTerm] = useState("");
     const navigate = useNavigate();
+
+    // Sync search input with URL when navigating to /products?search=...
+    useEffect(() => {
+        const urlSearch = searchParams.get("search");
+        setSearchTerm(urlSearch ?? "");
+    }, [searchParams]);
     const { getTotalItems } = useCart();
     const { user, logout, isAuthenticated } = useAuth();
     const cartItemCount = getTotalItems();
@@ -19,12 +26,14 @@ const Header: React.FC = () => {
     const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const trimmed = searchTerm.trim();
-        if (!trimmed) return;
-
         // Must laters wire this up to a proper search page when ready
         // If it ever getz ready
         // Ennem oleks vaja luua backend entity
-        navigate(`/products?search=${encodeURIComponent(trimmed)}`);
+        if (trimmed) {
+            navigate(`/products?search=${encodeURIComponent(trimmed)}`);
+        } else {
+            navigate("/products");
+        }
     };
 
     return (
@@ -66,6 +75,13 @@ const Header: React.FC = () => {
 
                     {isAuthenticated ? (
                         <>
+                            <button
+                                className="orders-button"
+                                type="button"
+                                onClick={() => navigate("/order-management")}
+                            >
+                                My Orders
+                            </button>
                             <button 
                                 className="account-button" 
                                 type="button"

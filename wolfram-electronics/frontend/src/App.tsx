@@ -15,6 +15,11 @@ import LaptopsPage from "./product-category-pages/LaptopsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import AccountPage from "./pages/AccountPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import CheckoutSuccessPage from "./pages/CheckoutSuccessPage";
+import CheckoutCancelPage from "./pages/CheckoutCancelPage";
+import OrderManagementPage from "./pages/OrderManagementPage";
+import OrderDetailsPage from "./pages/OrderDetailsPage";
 
 const App: React.FC = () => {
   return (
@@ -27,6 +32,12 @@ const App: React.FC = () => {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+          <Route path="/checkout/cancel" element={<CheckoutCancelPage />} />
+          <Route path="/order-management" element={<OrderManagementPage />} />
+          <Route path="/orders/view" element={<OrderDetailsPage />} />
+          <Route path="/orders/:id" element={<OrderDetailsPage />} />
           <Route path="/login" element={<LoginPage />} />
 
           {/* Add more pages laters */}
