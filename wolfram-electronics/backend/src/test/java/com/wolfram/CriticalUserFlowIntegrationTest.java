@@ -61,6 +61,7 @@ class CriticalUserFlowIntegrationTest {
     @DisplayName("Registration flow")
     class RegistrationFlow {
 
+        // Registers a new user and logs in, verifying that access and refresh tokens are returned
         @Test
         @DisplayName("POST register then login returns tokens")
         void registerThenLoginSucceeds() throws Exception {
@@ -95,6 +96,7 @@ class CriticalUserFlowIntegrationTest {
                     .andExpect(jsonPath("$.refreshToken").exists());
         }
 
+        // Registers the same email twice and expects a 409 Conflict response
         @Test
         @DisplayName("POST register with duplicate email returns 409")
         void registerDuplicateEmailReturnsConflict() throws Exception {
@@ -124,6 +126,7 @@ class CriticalUserFlowIntegrationTest {
     @DisplayName("Checkout flow (reserve)")
     class CheckoutFlow {
 
+        // Full checkout flow: register, login, add product to cart, and reserve an order
         @Test
         @DisplayName("Register, login, add to cart, reserve returns orderId")
         void fullCheckoutReserveFlow() throws Exception {

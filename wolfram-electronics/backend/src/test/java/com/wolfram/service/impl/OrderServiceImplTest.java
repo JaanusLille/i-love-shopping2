@@ -110,6 +110,7 @@ class OrderServiceImplTest {
     @DisplayName("reserve")
     class Reserve {
 
+        // Verifies the order total is correctly calculated as the sum of price * quantity for each item
         @Test
         @DisplayName("calculates order total as sum of priceCents * quantity for all items")
         void orderTotalEqualsSumOfLineItems() {
@@ -145,6 +146,7 @@ class OrderServiceImplTest {
             assertThat(savedOrder.getItems().get(1).getQuantity()).isEqualTo(1);
         }
 
+        // Throws an error when trying to reserve with an empty items list
         @Test
         @DisplayName("throws when items list is empty")
         void throwsWhenItemsEmpty() {
@@ -155,6 +157,7 @@ class OrderServiceImplTest {
                     .hasMessageContaining("Cart items are required");
         }
 
+        // Throws an InsufficientStockException when all requested items are out of stock
         @Test
         @DisplayName("throws InsufficientStockException when all items have insufficient stock")
         void throwsWhenAllItemsInsufficientStock() {
@@ -172,6 +175,7 @@ class OrderServiceImplTest {
                     .hasMessageContaining("All items in your cart are no longer available");
         }
 
+        // Reserves only available items and returns a list of unavailable products
         @Test
         @DisplayName("reserves partial items and returns unavailable list when some products lack stock")
         void partialReserveReturnsUnavailableItems() {
@@ -226,6 +230,7 @@ class OrderServiceImplTest {
             );
         }
 
+        // Throws an error when the order does not exist
         @Test
         @DisplayName("throws when order not found")
         void throwsWhenOrderNotFound() {
@@ -236,6 +241,7 @@ class OrderServiceImplTest {
                     .hasMessageContaining("Order not found");
         }
 
+        // Throws an error when the order is not in PENDING_PAYMENT status
         @Test
         @DisplayName("throws when order is not in PENDING_PAYMENT status")
         void throwsWhenOrderNotPendingPayment() {
@@ -248,6 +254,7 @@ class OrderServiceImplTest {
                     .hasMessageContaining("not in PENDING_PAYMENT status");
         }
 
+        // Throws an error when the order already has a Stripe checkout session
         @Test
         @DisplayName("throws when order already has a Stripe session")
         void throwsWhenOrderAlreadyHasStripeSession() {
@@ -260,6 +267,7 @@ class OrderServiceImplTest {
                     .hasMessageContaining("already has a Stripe session");
         }
 
+        // Throws an error when the order belongs to a different user
         @Test
         @DisplayName("throws when order belongs to a different user")
         void throwsWhenOrderBelongsToDifferentUser() {
@@ -307,6 +315,7 @@ class OrderServiceImplTest {
     @DisplayName("Payment integration (handleStripeWebhook)")
     class PaymentWebhook {
 
+        // Throws an error when the Stripe webhook signature is invalid
         @Test
         @DisplayName("throws when webhook signature is invalid")
         void throwsWhenWebhookSignatureInvalid() {

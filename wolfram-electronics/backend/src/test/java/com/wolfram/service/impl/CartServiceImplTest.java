@@ -59,6 +59,7 @@ class CartServiceImplTest {
                 .build();
     }
 
+    // Adds a new product to an empty cart and verifies the quantity
     @Test
     void shouldAddNewProductToCart() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -82,6 +83,7 @@ class CartServiceImplTest {
         assertThat(result.items().get(0).quantity()).isEqualTo(2);
     }
 
+    // Increases the quantity when the same product is added to the cart again
     @Test
     void shouldIncreaseQuantityIfProductAlreadyInCart() {
         CartItem item = CartItem.builder()
@@ -106,6 +108,7 @@ class CartServiceImplTest {
         verify(cartItemRepository).save(item);
     }
 
+    // Throws an error when trying to add more items than available stock
     @Test
     void shouldThrowIfStockExceededWhenAdding() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -119,6 +122,7 @@ class CartServiceImplTest {
                 .isInstanceOf(ResponseStatusException.class);
     }
 
+    // Updates a cart item's quantity to a valid value within stock limits
     @Test
     void shouldUpdateItemQuantityIfValid() {
         CartItem item = CartItem.builder()
@@ -139,6 +143,7 @@ class CartServiceImplTest {
         assertThat(response.items().get(0).quantity()).isEqualTo(3);
     }
 
+    // Throws an error when updating quantity beyond available stock
     @Test
     void shouldThrowWhenUpdatingItemBeyondStock() {
         CartItem item = CartItem.builder()
@@ -159,6 +164,7 @@ class CartServiceImplTest {
                 .isInstanceOf(ResponseStatusException.class);
     }
 
+    // Removes an item from the cart and verifies the cart is empty
     @Test
     void shouldRemoveItemFromCart() {
         CartItem item = CartItem.builder()
@@ -180,6 +186,7 @@ class CartServiceImplTest {
         assertThat(response.items()).isEmpty();
     }
 
+    // Throws an error when trying to remove an item that belongs to another user's cart
     @Test
     void shouldThrowIfItemNotInUsersCart() {
         User otherUser = User.builder().id(99L).build();
@@ -195,6 +202,7 @@ class CartServiceImplTest {
                 .isInstanceOf(ResponseStatusException.class);
     }
 
+    // Clears all items from the user's cart
     @Test
     void shouldClearCartItems() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
